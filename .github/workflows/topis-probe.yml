@@ -1,0 +1,22 @@
+name: TOPIS probe (temporary)
+on:
+  push:
+    branches: ['claude/topis-probe']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe TOPIS endpoints
+        run: |
+          UA='Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'
+          H=(-H "Referer: https://topis.seoul.go.kr/map/openCctvMap.do" -H "X-Requested-With: XMLHttpRequest" -A "$UA")
+          echo "== list (GET)"; curl -sS -m 20 -D - "${H[@]}" https://topis.seoul.go.kr/map/cctv/selectCctvList.do -o list.txt | head -20; wc -c list.txt; head -c 600 list.txt; echo
+          echo "== list (POST)"; curl -sS -m 20 -X POST "${H[@]}" https://topis.seoul.go.kr/map/cctv/selectCctvList.do -o listp.txt -w "%{http_code}\n"; wc -c listp.txt; head -c 600 listp.txt; echo
+          echo "== map page"; curl -sS -m 20 -A "$UA" -c jar.txt https://topis.seoul.go.kr/map/openCctvMap.do -o page.html -w "%{http_code}\n"; wc -c page.html
+          echo "== list with cookie"; curl -sS -m 20 -b jar.txt "${H[@]}" https://topis.seoul.go.kr/map/cctv/selectCctvList.do -o listc.txt -w "%{http_code}\n"; wc -c listc.txt; head -c 600 listc.txt; echo
+          echo "== scripts in page"; grep -oE 'src="[^"]+\.js[^"]*"' page.html | head -30
+          for js in $(grep -oE 'src="[^"]*(cctv|Cctv|map)[^"]*\.js[^"]*"' page.html | sed 's/src="//;s/"$//' | head -8); do
+            u="$js"; case "$u" in http*) ;; *) u="https://topis.seoul.go.kr$u";; esac
+            echo "== JS $u"; curl -sS -m 20 -A "$UA" "$u" | grep -oE '"[^"]*\.do[^"]*"|/[A-Za-z/]*\.do' | sort -u | head -40
+          done
+          echo "== .do in page"; grep -oE '/[A-Za-z/]*\.do' page.html | sort -u | head -40
