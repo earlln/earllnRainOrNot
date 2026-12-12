@@ -92,7 +92,9 @@ class TopisCctvRepository {
         private set
 
     private fun fetchAllCctvs(): List<TopisCctvItem> = try {
-        val req = Request.Builder().url("https://topis.seoul.go.kr/map/cctv/selectCctvList.do").get().build()
+        // 2026-12: TOPIS 가 GET 요청에는 에러 페이지를 돌려주고 POST 에만 목록(JSON)을 준다
+        val req = Request.Builder().url("https://topis.seoul.go.kr/map/cctv/selectCctvList.do")
+            .post(FormBody.Builder().build()).build()
         http.newCall(req).execute().use { resp ->
             val body = resp.body?.string().orEmpty()
             val rows = runCatching { gson.fromJson(body, TopisListResponse::class.java)?.rows.orEmpty() }

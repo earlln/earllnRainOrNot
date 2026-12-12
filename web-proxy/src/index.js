@@ -105,7 +105,12 @@ function topisHeaders(env) {
 
 async function topisNearby(lat, lon, radius, env, ctx) {
   const list = await cachedJson('topis-list', 30 * 60, ctx, async () => {
-    const r = await fetch(env.TOPIS_BASE + '/map/cctv/selectCctvList.do', { headers: topisHeaders(env) });
+    // 2026-12: TOPIS 가 GET 요청에는 에러 페이지를 돌려주고 POST 에만 목록(JSON)을 준다
+    const r = await fetch(env.TOPIS_BASE + '/map/cctv/selectCctvList.do', {
+      method: 'POST',
+      headers: { ...topisHeaders(env), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: '',
+    });
     const j = await r.json();
     return (j.rows || []).map(x => ({ camId: x.camId, camName: x.camName, lat: Number(x.lat), lng: Number(x.lng) }));
   });
