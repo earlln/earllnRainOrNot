@@ -1,5 +1,6 @@
 package com.earlln.rainornot.ui
 
+import com.earlln.rainornot.update.AppUpdater
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -26,6 +27,9 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.material.snackbar.Snackbar
 import java.util.Locale
+
+/** 새 버전을 찾는 GitHub 저장소 (Releases 의 earllnRainOrNot.apk) */
+const val UPDATE_REPO = "earlln/earllnRainOrNot"
 
 class MainActivity : AppCompatActivity() {
     private lateinit var b: ActivityMainBinding
@@ -62,6 +66,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
+        AppUpdater.checkOnLaunch(this, UPDATE_REPO) // 새 버전 확인 (GitHub Releases)
         setSupportActionBar(b.toolbar)
         settings = AppSettings(this)
         tts = TtsManager(this)
@@ -335,4 +340,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSnackbar(msg: String) = Snackbar.make(b.root, msg, Snackbar.LENGTH_SHORT).show()
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdater.onResume(this) // '설치 허용' 설정에서 돌아오면 이어서 설치
+    }
 }

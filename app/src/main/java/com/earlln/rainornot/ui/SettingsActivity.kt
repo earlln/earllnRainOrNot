@@ -1,5 +1,6 @@
 package com.earlln.rainornot.ui
 
+import com.earlln.rainornot.update.AppUpdater
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -38,8 +39,14 @@ class SettingsActivity : AppCompatActivity() {
                 showItsKeyGuide()
                 true
             }
-            findPreference<Preference>("app_version")?.summary =
-                "${BuildConfig.VERSION_NAME} (빌드 ${BuildConfig.VERSION_CODE})"
+            findPreference<Preference>("app_version")?.apply {
+                isSelectable = true
+                summary = "${BuildConfig.VERSION_NAME} (빌드 ${BuildConfig.VERSION_CODE})\n눌러서 업데이트 확인"
+                setOnPreferenceClickListener {
+                    activity?.let { AppUpdater.checkNow(it, UPDATE_REPO) }
+                    true
+                }
+            }
             for (key in listOf("gemini_api_key", "its_api_key")) {
                 findPreference<EditTextPreference>(key)?.apply {
                     setOnBindEditTextListener {
