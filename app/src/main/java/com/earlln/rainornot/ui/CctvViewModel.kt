@@ -33,6 +33,10 @@ class CctvViewModel(app: Application) : AndroidViewModel(app) {
     private val analyzer = GeminiAnalyzer({ settings.effectiveGeminiKey }, BuildConfig.GEMINI_MODEL)
     val favorites = FavoritesManager(app)
 
+    /** 마지막 CCTV 조회에서 서버별로 받은 결과 (목록이 비었을 때 화면에 보여 줌) */
+    var lastDiagnostics: String = ""
+        private set
+
     private val _state = MutableLiveData<UiState>(UiState.Idle)
     val state: LiveData<UiState> = _state
 
@@ -67,6 +71,12 @@ class CctvViewModel(app: Application) : AndroidViewModel(app) {
                     itsD.await() to topisD.await()
                 }
                 Log.d(TAG, "ITS: ${its.size}개, TOPIS: ${topis.size}개")
+                lastDiagnostics = buildString {
+                    append("ITS(국도): ")
+                    append(if (includeHighway) "${its.size}개 · ${repo.lastStatus}" else "꺼짐 (설정 › 고속도로·외곽 CCTV 포함)")
+                    append("\nTOPIS(서울): ${topis.size}개")
+                    topisRepo.lastStatus.takeIf { it.isNotBlank() }?.let { append(" · $it") }
+                }
 
                 val favUrls = favorites.getAll().mapNotNull { it.bestUrl }.toSet()
                 val list = (its + topis)

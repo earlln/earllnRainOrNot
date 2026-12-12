@@ -87,13 +87,26 @@ class TopisCctvRepository {
         return fresh.ifEmpty { cached.orEmpty() }
     }
 
+    /** 마지막 목록 조회 결과 요약 (CCTV 가 0개일 때 화면에 원인으로 보여 줌) */
+    @Volatile var lastStatus: String = ""
+        private set
+
     private fun fetchAllCctvs(): List<TopisCctvItem> = try {
         val req = Request.Builder().url("https://topis.seoul.go.kr/map/cctv/selectCctvList.do").get().build()
         http.newCall(req).execute().use { resp ->
-            gson.fromJson(resp.body?.string().orEmpty(), TopisListResponse::class.java)?.rows.orEmpty()
+            val body = resp.body?.string().orEmpty()
+            val rows = runCatching { gson.fromJson(body, TopisListResponse::class.java)?.rows.orEmpty() }
+                .getOrElse { emptyList() }
+            lastStatus = when {
+                !resp.isSuccessful -> "목록 HTTP ${resp.code}"
+                rows.isEmpty() -> "목록 0개 (${body.replace(Regex("\\s+"), " ").take(60)})"
+                else -> "서울 전체 ${rows.size}개"
+            }
+            rows
         }
     } catch (e: Exception) {
         Log.w(TAG, "목록 조회 실패: ${e.message}")
+        lastStatus = "연결 실패 (${e.javaClass.simpleName}: ${e.message.orEmpty().take(60)})"
         emptyList()
     }
 
